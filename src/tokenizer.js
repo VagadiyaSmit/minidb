@@ -1,6 +1,6 @@
 const KEYWORDS = new Set([
   'SELECT', 'FROM', 'WHERE', 'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET',
-  'DELETE', 'CREATE', 'TABLE', 'AND', 'OR', 'INT', 'TEXT',
+  'DELETE', 'CREATE', 'TABLE', 'AND', 'OR', 'INT', 'TEXT','PRIMARY','KEY',
 ]);
 
 const TOKEN_RE = /\s*(>=|<=|!=|=|<|>|\(|\)|,|\*|;|'[^']*'|\d+|[A-Za-z_]\w*)/y;

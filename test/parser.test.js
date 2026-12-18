@@ -91,3 +91,12 @@ test('update and delete errors', () => {
   assert.throws(() => p('DELETE users'), /Expected FROM/);
   assert.throws(() => p('DELETE FROM'), /Expected table name/);
 });
+
+test('primary key', () => {
+  assert.deepStrictEqual(p('CREATE TABLE users (id INT PRIMARY KEY, name TEXT)'), {
+    type: 'CREATE_TABLE', table: 'users',
+    columns: [{ name: 'id', type: 'INT', primary: true }, { name: 'name', type: 'TEXT' }],
+  });
+  assert.throws(() => p('CREATE TABLE t (a INT PRIMARY KEY, b INT PRIMARY KEY)'), /Only one PRIMARY KEY/);
+  assert.throws(() => p('CREATE TABLE t (a INT PRIMARY)'), /Expected KEY/);
+});

@@ -9,6 +9,7 @@ class Database {
     for (const [name, t] of Object.entries(data.tables)) {
       const table = new Table(name, t.columns);
       table.rows = t.rows;
+      table.rebuildIndex();
       this.tables[name] = table;
     }
   }

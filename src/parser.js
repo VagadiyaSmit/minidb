@@ -53,6 +53,7 @@ function parse(tokens) {
     expectSymbol('(');
 
     const columns = [];
+    
     do {
       const name = expectIdent('column name');
       const t = next();
@@ -62,7 +63,14 @@ function parse(tokens) {
       if (columns.some(c => c.name === name)) {
         throw new Error(`Duplicate column: ${name}`);
       }
-      columns.push({ name, type: t.value });
+      const col = { name, type: t.value };
+      if (isKeyword('PRIMARY')) {
+        pos++;
+        expectKeyword('KEY');
+        if (columns.some(c => c.primary)) throw new Error('Only one PRIMARY KEY is allowed');
+        col.primary = true;
+      }
+      columns.push(col);
     } while (matchSymbol(','));
 
     expectSymbol(')');

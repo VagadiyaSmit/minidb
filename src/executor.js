@@ -52,7 +52,14 @@ function execute(ast, db) {
       for (const n of names) {
         if (!table.columns.some(c => c.name === n)) throw new Error(`Unknown column: ${n}`);
       }
-      const rows = db.select(ast.table, buildPredicate(ast.where, table));
+      const pred = buildPredicate(ast.where, table); // still validates column and type
+      let rows;
+      if (ast.where && table.pk !== null && ast.where.left === table.pk && ast.where.op === '=') {
+        const hit = table.findByKey(ast.where.right);
+        rows = hit ? [hit] : [];
+      } else {
+        rows = db.select(ast.table, pred);
+      }
       return rows.map(r => {
         const out = {};
         for (const n of names) out[n] = r[n];

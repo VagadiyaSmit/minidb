@@ -4,14 +4,24 @@
       "columns": [
         {
           "name": "id",
-          "type": "INT"
+          "type": "INT",
+          "primary": true
         },
         {
           "name": "name",
           "type": "TEXT"
         }
       ],
-      "rows": []
+      "rows": [
+        {
+          "id": 2,
+          "name": "Amit"
+        },
+        {
+          "id": 1,
+          "name": "New"
+        }
+      ]
     }
   }
 }

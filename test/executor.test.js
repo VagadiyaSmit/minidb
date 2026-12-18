@@ -114,3 +114,47 @@ test('failed update changes nothing', () => {
     { name: 'Smit' }, { name: 'Amit' }, { name: 'Zara' },
   ]);
 });
+function seededPk() {
+  const { db } = freshDb();
+  run(db, 'CREATE TABLE users (id INT PRIMARY KEY, name TEXT)');
+  run(db, "INSERT INTO users VALUES (1, 'Smit')");
+  run(db, "INSERT INTO users VALUES (2, 'Amit')");
+  run(db, "INSERT INTO users VALUES (3, 'Zara')");
+  return db;
+}
+
+test('primary key rejects duplicate insert', () => {
+  const db = seededPk();
+  assert.throws(() => run(db, "INSERT INTO users VALUES (2, 'Dup')"), /Duplicate primary key: 2/);
+  assert.strictEqual(db.select('users').length, 3);
+});
+
+test('primary key on update', () => {
+  const db = seededPk();
+  assert.throws(() => run(db, 'UPDATE users SET id = 1 WHERE id = 2'), /Duplicate primary key: 1/);
+  assert.throws(() => run(db, 'UPDATE users SET id = 9'), /Duplicate primary key: 9/);
+  assert.strictEqual(run(db, 'UPDATE users SET id = 10 WHERE id = 3'), '1 row(s) updated');
+  assert.deepStrictEqual(run(db, 'SELECT name FROM users WHERE id = 10'), [{ name: 'Zara' }]);
+  assert.deepStrictEqual(run(db, 'SELECT * FROM users WHERE id = 3'), []);
+  assert.strictEqual(run(db, 'UPDATE users SET id = 2 WHERE id = 2'), '1 row(s) updated');
+});
+
+test('index stays correct after delete and reload', () => {
+  const { file, db } = freshDb();
+  run(db, 'CREATE TABLE users (id INT PRIMARY KEY, name TEXT)');
+  run(db, "INSERT INTO users VALUES (1, 'Smit')");
+  run(db, "INSERT INTO users VALUES (2, 'Amit')");
+  run(db, 'DELETE FROM users WHERE id = 1');
+  run(db, "INSERT INTO users VALUES (1, 'New')"); // key is free again
+  const reopened = new Database(file);
+  assert.throws(() => run(reopened, "INSERT INTO users VALUES (2, 'x')"), /Duplicate primary key: 2/);
+  assert.deepStrictEqual(run(reopened, 'SELECT name FROM users WHERE id = 1'), [{ name: 'New' }]);
+});
+
+test('equality on the primary key uses the index', () => {
+  const db = seededPk();
+  db.getTable('users').select = () => { throw new Error('full scan'); };
+  assert.deepStrictEqual(run(db, 'SELECT name FROM users WHERE id = 2'), [{ name: 'Amit' }]);
+  assert.deepStrictEqual(run(db, 'SELECT * FROM users WHERE id = 99'), []);
+  assert.throws(() => run(db, "SELECT * FROM users WHERE name = 'Amit'"), /full scan/);
+});
